@@ -1,0 +1,21 @@
+study,location,cohort_n,isomer,metric,timepoint_or_window,value,units,notes
+Xu et al. (2020),Arvidsjaur (Sweden),,L-PFOS,drinking_water_conc,exposure_period,62,ng/L,Contaminated municipal drinking water L-PFOS
+Xu et al. (2020),Arvidsjaur (Sweden),17,L-PFOS,serum_median_initial,baseline_subcohort_n17,11,ng/mL,Median initial serum (ug/L) in n=17 subcohort
+Xu et al. (2020),Arvidsjaur (Sweden),26,L-PFOS,serum_median_initial,baseline_subcohort_n26,9.5,ng/mL,Median initial serum (ug/L) in n=26 subcohort
+Xu et al. (2020),Arvidsjaur (Sweden),,L-PFOS,urine_serum_ratio,follow_up,0.00092,unitless,Urinary-to-serum concentration ratio
+Xu et al. (2020),Arvidsjaur (Sweden),,L-PFOS,half_life_apparent,follow_up,2.91,years,Apparent elimination half-life
+Xu et al. (2020),Arvidsjaur (Sweden),,L-PFOS,half_life_bg_subtracted,follow_up,1.69,years,Background-subtracted elimination half-life
+Li et al. (2022),Ronneby (Sweden),114,L-PFOS,serum_GM,0.5_y_post_exposure,150,ng/mL,Geometric mean serum (ug/L) at 0.5 y post-exposure
+Li et al. (2022),Ronneby (Sweden),114,L-PFOS,serum_GM,4.4_y_post_exposure,63,ng/mL,Geometric mean serum (ug/L) at 4.4 y post-exposure
+Li et al. (2022),Ronneby (Sweden),114,L-PFOS,urine_serum_ratio,21_months_post_exposure,0.00070,unitless,Urine-to-serum concentration ratio at 21 months
+Li et al. (2022),Ronneby (Sweden),114,L-PFOS,urine_serum_ratio,27_months_post_exposure,0.00068,unitless,Urine-to-serum concentration ratio at 27 months
+Li et al. (2022),Ronneby (Sweden),114,L-PFOS,urine_serum_ratio,53_months_post_exposure,0.00073,unitless,Urine-to-serum concentration ratio at 53 months
+Li et al. (2022),Ronneby (Sweden),114,L-PFOS,half_life_mean,0.5_to_4.4_y,2.73,years,Mean elimination half-life
+Andersson et al. (2025),Ronneby (Sweden),147,L-PFOS,serum_median,study_baseline,100,ng/mL,Median serum (ug/L)
+Andersson et al. (2025),Ronneby (Sweden),147,L-PFOS,urinary_elimination_rate,study_baseline,91,ng/day,Median daily urinary excretion
+Andersson et al. (2025),Ronneby (Sweden),147,L-PFOS,urinary_clearance,study_baseline,0.9,mL/day,Median urinary clearance
+Andersson et al. (2025),Ronneby (Sweden),147,L-PFOS,fecal_elimination_rate,study_baseline,364,ng/day,Median daily fecal excretion
+Andersson et al. (2025),Ronneby (Sweden),147,L-PFOS,fecal_clearance,study_baseline,3.6,mL/day,Median fecal clearance
+Andersson et al. (2025),Ronneby (Sweden),147,L-PFOS,fecal_urinary_ratio,study_baseline,4.1,unitless,Ratio of fecal to urinary elimination
+Andersson et al. (2025),Ronneby (Sweden),147,L-PFOS,fecal_fraction_pct,study_baseline,80,percent,Fecal share of total elimination (80% fecal)
+Andersson et al. (2025),Ronneby (Sweden),147,L-PFOS,Vd_median,study_baseline,93,mL/kg,Median apparent volume of distribution
