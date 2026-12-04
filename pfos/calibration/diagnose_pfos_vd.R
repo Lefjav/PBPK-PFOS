@@ -14,7 +14,7 @@ source(file.path("functions", "PartitionCoefficients.R"))
 source(file.path("functions", "PS_Estimation.R"))
 source(file.path("functions", "functions.R"))
 source(file.path("pfos", "calibration", "assemble_base_params_pfos.R"))
-source(file.path("pfoa", "calibration", "assemble_base_params_pfoa.R"))
+# source(file.path("pfoa", "calibration", "assemble_base_params_pfoa.R")) # PFOA comparison disabled for PFOS-only repo
 source(file.path("pfos", "model", "1763-23-1_pfos_ps.R"))
 source(file.path("pfos", "model", "1763-23-1_pfos_eq.R"))
 
@@ -25,12 +25,12 @@ Body <- list(BW = rep(NA_real_, Age), HCT = rep(NA_real_, Age))
 Body$BW[Age]  <- BW
 Body$HCT[Age] <- HCT
 
-xlsx_path <- file.path("pfoa", "calibration", "PHYSIOLOGICAL.xlsx")
+xlsx_path <- file.path("pfos", "calibration", "PHYSIOLOGICAL.xlsx")
 base_pfos <- assemble_base_params_pfos(Age = Age, Body = Body, xlsx_path = xlsx_path)
-base_pfoa <- assemble_base_params_pfoa(Age = Age, Body = Body, xlsx_path = xlsx_path)
+# base_pfoa <- assemble_base_params_pfoa(Age = Age, Body = Body, xlsx_path = xlsx_path)
 
 parms_pfos <- parameter_specification(base_pfos)
-parms_pfoa <- parameter_specification(base_pfoa)
+# parms_pfoa <- parameter_specification(base_pfoa)
 
 ini_conds <- c(
   m_oral = 0, m_inhalation = 0, m_dermal = 0, m_stomach = 0, m_intestine = 0,
@@ -91,7 +91,7 @@ cat(sprintf("C_pls_ven: t=2h: %.6f ug/L | t=24h: %.6f ug/L | t=450d: %.6f ug/L\n
             out_diag$C_pls_ven[out_diag$time == 450 * 24]))
 print(as.data.frame(mass_tbl), digits = 4, row.names = FALSE)
 
-# ---- 2. PFOS vs PFOA K_* and theoretical steady-state Vd --------------------
+# ---- 2. PFOS K_* and theoretical steady-state Vd -----------------------------
 k_names <- c(
   "Krbc", "K_GI", "K_liv", "K_pan", "K_spl", "K_thr", "K_kid", "K_adi",
   "K_bone", "K_brn", "K_gon", "K_hrt", "K_mus", "K_skin", "K_thy", "K_bre", "K_lung"
@@ -99,11 +99,11 @@ k_names <- c(
 
 k_tbl <- tibble(
   partition = k_names,
-  PFOS      = unname(parms_pfos[k_names]),
-  PFOA      = unname(parms_pfoa[k_names]),
-  ratio_PFOS_PFOA = PFOS / PFOA
+  PFOS      = unname(parms_pfos[k_names])
+  # PFOA      = unname(parms_pfoa[k_names]),
+  # ratio_PFOS_PFOA = PFOS / PFOA
 )
-cat("\n=== 2. Partition Coefficients: PFOS (fu=0.0045, BP=0.67) vs PFOA (fu=0.001) ===\n")
+cat("\n=== 2. PFOS Partition Coefficients (fu=0.0045, BP=0.67) ===\n")
 print(as.data.frame(k_tbl), digits = 4, row.names = FALSE)
 
 calc_vd_L <- function(parms) {
@@ -123,14 +123,14 @@ calc_vd_L <- function(parms) {
 }
 
 vd_pfos <- calc_vd_L(parms_pfos)
-vd_pfoa <- calc_vd_L(parms_pfoa)
+# vd_pfoa <- calc_vd_L(parms_pfoa)
 cat("\nTheoretical Equilibrium Vd Decomposition:\n")
 cat(sprintf("  PFOS: Vd = %.3f L (%.1f mL/kg) [pls+int=%.2f L, rbc*Krbc=%.2f L, sum(V_cell*K)=%.2f L]\n",
             vd_pfos["vd_L"], vd_pfos["vd_mL_kg"],
             vd_pfos["v_pls_int_L"], vd_pfos["v_rbc_eff_L"], vd_pfos["v_cell_eff_L"]))
-cat(sprintf("  PFOA: Vd = %.3f L (%.1f mL/kg) [pls+int=%.2f L, rbc*Krbc=%.2f L, sum(V_cell*K)=%.2f L]\n",
-            vd_pfoa["vd_L"], vd_pfoa["vd_mL_kg"],
-            vd_pfoa["v_pls_int_L"], vd_pfoa["v_rbc_eff_L"], vd_pfoa["v_cell_eff_L"]))
+# cat(sprintf("  PFOA: Vd = %.3f L (%.1f mL/kg) [pls+int=%.2f L, rbc*Krbc=%.2f L, sum(V_cell*K)=%.2f L]\n",
+#             vd_pfoa["vd_L"], vd_pfoa["vd_mL_kg"],
+#             vd_pfoa["v_pls_int_L"], vd_pfoa["v_rbc_eff_L"], vd_pfoa["v_cell_eff_L"]))
 
 # ---- 3. Sweep fu with PartitionCoefficients() recomputed (BP = 0.67) --------
 fu_grid <- c(0.0005, 0.001, 0.002, 0.0045, 0.01)

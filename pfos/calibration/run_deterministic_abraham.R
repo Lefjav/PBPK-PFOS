@@ -28,7 +28,7 @@ Body <- list(BW = rep(NA_real_, Age), HCT = rep(NA_real_, Age))
 Body$BW[Age]  <- 82
 Body$HCT[Age] <- 0.467
 
-xlsx_path <- file.path("pfoa", "calibration", "PHYSIOLOGICAL.xlsx")
+xlsx_path <- file.path("pfos", "calibration", "PHYSIOLOGICAL.xlsx")
 base_params <- assemble_base_params_pfos(Age = Age, Body = Body, xlsx_path = xlsx_path)
 stopifnot(abs(unname(base_params["fu"]) - 0.0045) < 1e-12)
 

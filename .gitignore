@@ -13,36 +13,19 @@ config_local.R
 Thumbs.db
 
 # --- Compiled MCSim products ---------------------------------------------------
-# MCSimMod translates and compiles the model at runtime (run_calibration.R:457-458);
-# object files and shared libraries are rebuilt on each machine and are
-# platform-specific (.so on macOS, .dll on Windows).
+# MCSimMod translates and compiles the model at runtime;
+# C sources, object files, and shared libraries are rebuilt on each machine
+# and are platform-specific (.so on macOS, .dll on Windows).
+pfos/model/*.c
 *.o
 *.so
 *.dll
 *.exe
 
-# --- Generated body physiology cache -------------------------------------------
-# functions.R:1008-1009 writes Body_1.rds / Body_2.rds into the calibration
-# folder; functions.R:992-993 rebuilds them from PHYSIOLOGICAL.xlsx when absent.
-**/calibration/Body_1.rds
-**/calibration/Body_2.rds
-
-# --- Bayesian calibration posteriors -------------------------------------------
-# run_calibration.R:698 and :1124 write MCMC output under
-# <path_to_folder>/Fitted Parameters/<chemical>/; regenerated when absent
-# (guards at :607 and :1032). The PFOA oral one is ~1.7 GB on disk, which is
-# far beyond GitHub's 100 MB limit.
-/Fitted Parameters/**/*.rds
-# extract_MAP.R:21-22 reads copies of the same posteriors from the working dir.
-/BayesianCalibration1.rds
-/BayesianCalibrationInhalation.rds
-
-# --- extract_MAP.R outputs in the working directory ----------------------------
-# extract_MAP.R:62-63 writes these to the cwd. The .rds duplicates the .json;
-# the .json that the model actually reads lives under the model folder and is
-# NOT ignored (see api.R:37).
-**/pfoa_calibrated_params.rds
-/pfoa_calibrated_params.json
+# --- R binary objects & MCMC posteriors ----------------------------------------
+# Body caches (Body_1.rds/Body_2.rds), calibration posteriors, and local
+# deterministic result objects are regenerated from source scripts/xlsx.
+*.rds
 
 # --- Spreadsheets: ignored by default ------------------------------------------
 # Study data and literature spreadsheets stay out of git unless whitelisted.
@@ -53,8 +36,7 @@ Thumbs.db
 # Exception: PHYSIOLOGICAL.xlsx is reference physiology, required at runtime
 # (run_calibration.R:86/93/121, functions.R:414/521), and byte-identical in
 # both source repos (pbpk-modelling and PBPK_PFBS).
-!/Data/PHYSIOLOGICAL.xlsx
-!/pfoa/calibration/PHYSIOLOGICAL.xlsx
+!/pfos/calibration/PHYSIOLOGICAL.xlsx
 
 # --- MCSim model files: deliberately NOT ignored -------------------------------
 # *.model is tracked on purpose: deSolve2MCSim() rewrites it on every
@@ -66,3 +48,7 @@ Thumbs.db
 # every run. The directory itself is kept via .gitkeep.
 /Figures/Conversion/*.png
 .vscode/
+
+# --- Local-only pre-R&R baseline outputs ---------------------------------------
+pfos/calibration/deterministic_abraham_params.csv
+Figures/pfos_deterministic_abraham_fit.png
