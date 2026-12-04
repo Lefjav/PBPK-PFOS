@@ -127,7 +127,7 @@ names(par_3a) <- c("k_absorption", "k_URN")
 
 # ---- 4. Model 3B (3-param + Andersson 2025 m_Feces/m_URN = 4.1 constraint) ---
 lb_3b <- log10(c(k_absorption = 1e-4, k_URN = 1e-8, k_bile = 1e-6))
-ub_3b <- log10(c(k_absorption = 30,   k_URN = 0.06, k_bile = 70))
+ub_3b <- log10(c(k_absorption = 30,   k_URN = 0.06, k_bile = 1e5))
 x0_3b <- log10(c(
   k_absorption = unname(par_3a["k_absorption"]),
   k_URN        = unname(par_3a["k_URN"]) * 0.2,
@@ -264,7 +264,9 @@ comp_tbl  <- dplyr::bind_rows(res_3a$summary, res_3b$summary, res_3c_01$summary,
 cat("\n=== Model 3A vs 3B vs 3C Summary ===\n")
 print(as.data.frame(comp_tbl), digits = 4, row.names = FALSE)
 
-cat("\nModel 3C (k_bile=0.1) log10-bound fractions (0=lower, 1=upper):\n")
+cat("\nModel 3B log10-bound fractions (0=lower, 1=upper):\n")
+print(round((log10(par_3b) - lb_3b) / (ub_3b - lb_3b), 4))
+cat("Model 3C (k_bile=0.1) log10-bound fractions (0=lower, 1=upper):\n")
 print(round(fit_3c_01$log10_frac, 4))
 cat("Model 3C (k_bile=1.0) log10-bound fractions (0=lower, 1=upper):\n")
 print(round(fit_3c_10$log10_frac, 4))
