@@ -341,8 +341,8 @@ results <- list(
   )
 )
 
-saveRDS(results, file.path("pfos", "calibration", "deterministic_abraham_results.rds"))
-readr::write_csv(param_table, file.path("pfos", "calibration", "deterministic_abraham_params.csv"))
+saveRDS(results, file.path("pfos", "calibration", "deterministic_abraham_results_rr_aligned.rds"))
+readr::write_csv(param_table, file.path("pfos", "calibration", "deterministic_abraham_params_rr_aligned.csv"))
 
 plot_df <- dplyr::bind_rows(
   tibble(
@@ -366,7 +366,7 @@ p_fit <- ggplot(plot_df, aes(x = x_val)) +
   facet_wrap(~ panel, scales = "free_x", ncol = 2) +
   scale_colour_manual(values = c("Observed" = "#1b4f72", "Predicted" = "#c0392b")) +
   labs(
-    title = "PFOS Deterministic Fit — Abraham et al. (2024) 13C4-PFOS (3.78 ug oral)",
+    title = "PFOS Deterministic Fit (R&R Aligned) — Abraham et al. (2024) 13C4-PFOS (3.78 ug oral)",
     x = "Time (days | log10 hours)",
     y = "Plasma 13C4-PFOS (ug/L)",
     colour = NULL
@@ -374,7 +374,7 @@ p_fit <- ggplot(plot_df, aes(x = x_val)) +
   theme_bw(base_size = 11) +
   theme(legend.position = "top")
 
-fig_path <- file.path("Figures", "pfos_deterministic_abraham_fit.png")
+fig_path <- file.path("Figures", "pfos_deterministic_abraham_fit_rr_aligned.png")
 dir.create(dirname(fig_path), recursive = TRUE, showWarnings = FALSE)
 ggsave(fig_path, p_fit, width = 11, height = 4.8, dpi = 200)
 cat(sprintf("\nSaved diagnostic plot to %s\n", fig_path))

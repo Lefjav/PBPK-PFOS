@@ -54,60 +54,51 @@ parameter_specification <- function(params) {
   params["V_GFR"] <- unname(params["V_GFR"]*unname(params["BW"]))                               # filtrate volume (GFR): http://dx.doi.org/10.1016/j.taap.2017.07.001
   
   # Partial Volume fractions (L)
+  # Option B (Exact Rodgers & Rowland 2006 alignment with 3-compartment ODEs):
+  #   1. Scale pure interstitial fraction f_int by tissue-specific R&R albumin ratio (AR / f_ew),
+  #      keeping vascular plasma f_vas * (1 - HCT) unscaled.
+  #   2. Replace whole-tissue Kp on m_cell_* with R&R intracellular-only K_cell_*
+  #      = fu * (X * f_iw / Y + (P * f_nl + (0.3 * P + 0.7) * f_np) / Y), avoiding
+  #      double-counting extracellular water (f_ew) and interstitial albumin (AR).
+  rr_tissues <- list(
+    GI   = c(f_iw = 0.475, f_ew = 0.282, f_nl = 0.0380, f_np = 0.0125, ar = 0.158),
+    liv  = c(f_iw = 0.573, f_ew = 0.161, f_nl = 0.0140, f_np = 0.0240, ar = 0.086),
+    pan  = c(f_iw = 0.664, f_ew = 0.120, f_nl = 0.0410, f_np = 0.0093, ar = 0.060),
+    spl  = c(f_iw = 0.579, f_ew = 0.207, f_nl = 0.0077, f_np = 0.0113, ar = 0.097),
+    thr  = c(f_iw = 0.664, f_ew = 0.120, f_nl = 0.0410, f_np = 0.0093, ar = 0.060),
+    kid  = c(f_iw = 0.483, f_ew = 0.273, f_nl = 0.0120, f_np = 0.0242, ar = 0.130),
+    adi  = c(f_iw = 0.017, f_ew = 0.135, f_nl = 0.8530, f_np = 0.0016, ar = 0.049),
+    bone = c(f_iw = 0.346, f_ew = 0.100, f_nl = 0.0170, f_np = 0.0017, ar = 0.100),
+    brn  = c(f_iw = 0.620, f_ew = 0.162, f_nl = 0.0390, f_np = 0.0015, ar = 0.048),
+    gon  = c(f_iw = 0.579, f_ew = 0.207, f_nl = 0.0077, f_np = 0.0113, ar = 0.097),
+    hrt  = c(f_iw = 0.456, f_ew = 0.320, f_nl = 0.0140, f_np = 0.0111, ar = 0.157),
+    mus  = c(f_iw = 0.630, f_ew = 0.118, f_nl = 0.0100, f_np = 0.0072, ar = 0.064),
+    skin = c(f_iw = 0.291, f_ew = 0.382, f_nl = 0.0600, f_np = 0.0044, ar = 0.277),
+    thy  = c(f_iw = 0.626, f_ew = 0.150, f_nl = 0.0170, f_np = 0.0092, ar = 0.075),
+    bre  = c(f_iw = 0.017, f_ew = 0.135, f_nl = 0.8530, f_np = 0.0016, ar = 0.049),
+    lung = c(f_iw = 0.446, f_ew = 0.336, f_nl = 0.0220, f_np = 0.0128, ar = 0.212)
+  )
+  fu_rr  <- unname(params["fu"])
+  pKa_rr <- -3.27
+  P_rr   <- 10^3.6
+  X_rr   <- 1 + 10^(7.0 - pKa_rr)
+  Y_rr   <- 1 + 10^(7.4 - pKa_rr)
+
   params["V_rbc_art"] <- unname(params["V_art"]*params["HCT"])                                                   # Arterial Blood
   params["V_pls_art"] <- unname(params["V_art"]*(1-params["HCT"]))
-  params["V_rbc_GI"] <- unname(params["f_vas_GI"]*params["V_GI"]*params["HCT"])                                  # GI Tract
-  params["V_int_GI"] <- unname(params["V_GI"]*(params["f_int_GI"] + params["f_vas_GI"]*(1-params["HCT"])))
-  params["V_cell_GI"] <- unname(params["f_cell_GI"]*params["V_GI"])
-  params["V_rbc_pv"] <- unname(params["V_pv"]*params["HCT"])                                                     # Portal Vein
-  params["V_pls_pv"] <- unname(params["V_pv"]*(1-params["HCT"])) 
-  params["V_rbc_liv"] <- unname(params["f_vas_liv"]*params["V_liv"]*params["HCT"])                               # Liver
-  params["V_int_liv"] <- unname(params["V_liv"]*(params["f_int_liv"] + params["f_vas_liv"]*(1-params["HCT"])))
-  params["V_cell_liv"] <- unname(params["f_cell_liv"]*params["V_liv"])
-  params["V_rbc_pan"] <- unname(params["f_vas_pan"]*params["V_pan"]*params["HCT"])                               # Pancreas
-  params["V_int_pan"] <- unname(params["V_pan"]*(params["f_int_pan"] + params["f_vas_pan"]*(1-params["HCT"])))
-  params["V_cell_pan"] <- unname(params["f_cell_pan"]*params["V_pan"])
-  params["V_rbc_spl"] <- unname(params["f_vas_spl"]*params["V_spl"]*params["HCT"])                               # Spleen
-  params["V_int_spl"] <- unname(params["V_spl"]*(params["f_int_spl"] + params["f_vas_spl"]*(1-params["HCT"])))
-  params["V_cell_spl"] <- unname(params["f_cell_spl"]*params["V_spl"])
-  params["V_rbc_thr"] <- unname(params["f_vas_thr"]*params["V_thr"]*params["HCT"])                               # Thyroid
-  params["V_int_thr"] <- unname(params["V_thr"]*(params["f_int_thr"] + params["f_vas_thr"]*(1-params["HCT"])))
-  params["V_cell_thr"] <- unname(params["f_cell_thr"]*params["V_thr"])
-  params["V_rbc_kid"] <- unname(params["f_vas_kid"]*params["V_kid"]*params["HCT"])                               # Kidneys
-  params["V_int_kid"] <- unname(params["V_kid"]*(params["f_int_kid"] + params["f_vas_kid"]*(1-params["HCT"])))
-  params["V_cell_kid"] <- unname(params["f_cell_kid"]*params["V_kid"])
-  params["V_rbc_adi"] <- unname(params["f_vas_adi"]*params["V_adi"]*params["HCT"])                               # Adipose tissue
-  params["V_int_adi"] <- unname(params["V_adi"]*(params["f_int_adi"] + params["f_vas_adi"]*(1-params["HCT"])))
-  params["V_cell_adi"] <- unname(params["f_cell_adi"]*params["V_adi"])
-  params["V_rbc_bone"] <- unname(params["f_vas_bone"]*params["V_bone"]*params["HCT"])                            # Bones 
-  params["V_int_bone"] <- unname(params["V_bone"]*(params["f_int_bone"] + params["f_vas_bone"]*(1-params["HCT"])))
-  params["V_cell_bone"] <- unname(params["f_cell_bone"]*params["V_bone"])
-  params["V_rbc_brn"] <- unname(params["f_vas_brn"]*params["V_brn"]*params["HCT"])                               # Brain
-  params["V_int_brn"] <- unname(params["V_brn"]*(params["f_int_brn"] + params["f_vas_brn"]*(1-params["HCT"])))
-  params["V_cell_brn"] <- unname(params["f_cell_brn"]*params["V_brn"])
-  params["V_rbc_gon"] <- unname(params["f_vas_gon"]*params["V_gon"]*params["HCT"])                               # Gonads
-  params["V_int_gon"] <- unname(params["V_gon"]*(params["f_int_gon"] + params["f_vas_gon"]*(1-params["HCT"])))
-  params["V_cell_gon"] <- unname(params["f_cell_gon"]*params["V_gon"])
-  params["V_rbc_hrt"] <- unname(params["f_vas_hrt"]*params["V_hrt"]*params["HCT"])                               # Heart
-  params["V_int_hrt"] <- unname(params["V_hrt"]*(params["f_int_hrt"] + params["f_vas_hrt"]*(1-params["HCT"])))
-  params["V_cell_hrt"] <- unname(params["f_cell_hrt"]*params["V_hrt"])
-  params["V_rbc_mus"] <- unname(params["f_vas_mus"]*params["V_mus"]*params["HCT"])                               # Muscles
-  params["V_int_mus"] <- unname(params["V_mus"]*(params["f_int_mus"] + params["f_vas_mus"]*(1-params["HCT"])))
-  params["V_cell_mus"] <- unname(params["f_cell_mus"]*params["V_mus"])
-  params["V_rbc_skin"] <- unname(params["f_vas_skin"]*params["V_skin"]*params["HCT"])                            # Skin
-  params["V_int_skin"] <- unname(params["V_skin"]*(params["f_int_skin"] + params["f_vas_skin"]*(1-params["HCT"]))) 
-  params["V_cell_skin"] <- unname(params["f_cell_skin"]*params["V_skin"])
-  params["V_rbc_thy"] <- unname(params["f_vas_thy"]*params["V_thy"]*params["HCT"])                               # Thymus
-  params["V_int_thy"] <- unname(params["V_thy"]*(params["f_int_thy"] + params["f_vas_thy"]*(1-params["HCT"])))  
-  params["V_cell_thy"] <- unname(params["f_cell_thy"]*params["V_thy"])
-  params["V_rbc_bre"] <- unname(params["f_vas_bre"]*params["V_bre"]*params["HCT"])                               # Breast
-  params["V_int_bre"] <- unname(params["V_bre"]*(params["f_int_bre"] + params["f_vas_bre"]*(1-params["HCT"])))
-  params["V_cell_bre"] <- unname(params["f_cell_bre"]*params["V_bre"])
-  params["V_rbc_lung"] <- unname(params["f_vas_lung"]*params["V_lung"]*params["HCT"])                            # Lungs
-  params["V_int_lung"] <- unname(params["V_lung"]*(params["f_int_lung"] + params["f_vas_lung"]*(1-params["HCT"])))
-  params["V_cell_lung"] <- unname(params["f_cell_lung"]*params["V_lung"])
+  params["V_rbc_pv"]  <- unname(params["V_pv"]*params["HCT"])                                                    # Portal Vein
+  params["V_pls_pv"]  <- unname(params["V_pv"]*(1-params["HCT"]))
   params["V_rbc_ven"] <- unname(params["V_ven"]*params["HCT"])                                                   # Venous blood
   params["V_pls_ven"] <- unname(params["V_ven"]*(1-params["HCT"]))
+
+  for (tname in names(rr_tissues)) {
+    tr <- rr_tissues[[tname]]
+    ar_scale <- unname(tr["ar"] / tr["f_ew"])
+    params[paste0("V_rbc_", tname)]  <- unname(params[paste0("f_vas_", tname)] * params[paste0("V_", tname)] * params["HCT"])
+    params[paste0("V_int_", tname)]  <- unname(params[paste0("V_", tname)] * (ar_scale * params[paste0("f_int_", tname)] + params[paste0("f_vas_", tname)] * (1 - params["HCT"])))
+    params[paste0("V_cell_", tname)] <- unname(params[paste0("f_cell_", tname)] * params[paste0("V_", tname)])
+    params[paste0("K_", tname)]      <- unname(fu_rr * (X_rr * tr["f_iw"] / Y_rr + (P_rr * tr["f_nl"] + (0.3 * P_rr + 0.7) * tr["f_np"]) / Y_rr))
+  }
   
   # Surface Areas
   params["S_rbc_GI"] <- unname(params["k_SA"]*params["V_rbc_GI"])                # GI Tract
