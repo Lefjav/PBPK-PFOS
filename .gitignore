@@ -65,3 +65,4 @@ Thumbs.db
 # run_calibration.R:496 ggsaves the deSolve-vs-MCSim comparison plot here on
 # every run. The directory itself is kept via .gitkeep.
 /Figures/Conversion/*.png
+.vscode/
