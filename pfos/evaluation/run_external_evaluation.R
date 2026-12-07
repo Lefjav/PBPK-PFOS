@@ -118,18 +118,30 @@ if (has_rds && requireNamespace("BayesianTools", quietly = TRUE)) {
   post_mat <- as.matrix(window(coda_list, start = max(1L, floor(n_rows * 0.5) + 1L)))
   draw_idx <- sample.int(nrow(post_mat), size = min(200L, nrow(post_mat)))
   par_draws <- lapply(draw_idx, function(i) {
-    c(k_absorption = 10^post_mat[i, 1], k_URN = 10^post_mat[i, 2], k_bile = 10^post_mat[i, 3])
+    c(
+      k_absorption = 10^as.numeric(unname(post_mat[i, "log10_k_absorption"])),
+      k_URN        = 10^as.numeric(unname(post_mat[i, "log10_k_URN"])),
+      k_bile       = 10^as.numeric(unname(post_mat[i, "log10_k_bile"]))
+    )
   })
 } else {
   # Bracket using 2.5%/97.5% marginal bounds of elimination parameters
   par_draws <- list(
-    c(k_absorption = 10^unname(med_log10["log10_k_absorption"]),
-      k_URN = 10^unname(q025_log10["log10_k_URN"]),
-      k_bile = 10^unname(q025_log10["log10_k_bile"])),
-    c(k_absorption = 10^unname(med_log10["log10_k_absorption"]),
-      k_URN = 10^unname(q975_log10["log10_k_URN"]),
-      k_bile = 10^unname(q975_log10["log10_k_bile"]))
+    c(k_absorption = 10^as.numeric(unname(med_log10["log10_k_absorption"])),
+      k_URN        = 10^as.numeric(unname(q025_log10["log10_k_URN"])),
+      k_bile       = 10^as.numeric(unname(q025_log10["log10_k_bile"]))),
+    c(k_absorption = 10^as.numeric(unname(med_log10["log10_k_absorption"])),
+      k_URN        = 10^as.numeric(unname(q975_log10["log10_k_URN"])),
+      k_bile       = 10^as.numeric(unname(q975_log10["log10_k_bile"])))
   )
+}
+
+cri_bounds <- function(x) {
+  if (length(x) > 2L) {
+    as.numeric(quantile(x, probs = c(0.025, 0.975), na.rm = TRUE))
+  } else {
+    as.numeric(range(x, na.rm = TRUE))
+  }
 }
 
 run_chronic_sim <- function(par_3, rate_ug_h, t_cess_h, times_h) {
@@ -184,13 +196,29 @@ cat(sprintf("Scenario A scaled intake: %.6f ug/h (%.3f ug/day) | Mass balance re
 idx_xu_5 <- match(t_load_xu_h + xu_serum$time_days * 24, sim_xu_med$time)
 xu_serum$pred_med <- sim_xu_med$C_pls_ven[idx_xu_5]
 
+# Urine/serum ratio at 30 days post-cessation (4-hour urine collection at 1.5 L/day)
+kvoid_L_h <- 1.5 / 24
+idx_u30_1 <- match(t_load_xu_h + 30 * 24, sim_xu_med$time)
+idx_u30_0 <- match(t_load_xu_h + 30 * 24 - 4, sim_xu_med$time)
+xu_term_d <- seq(180, 5 * 365, by = 30)
+idx_xu_term <- match(t_load_xu_h + xu_term_d * 24, sim_xu_med$time)
+
+extract_xu_metrics <- function(s) {
+  c_u30 <- (s$m_URN[idx_u30_1] - s$m_URN[idx_u30_0]) / (4 * kvoid_L_h)
+  us_30 <- c_u30 / s$C_pls_ven[idx_u30_1]
+  slp_d <- unname(coef(lm(log(s$C_pls_ven[idx_xu_term]) ~ xu_term_d))[2])
+  th_y  <- (-log(2) / slp_d) / 365.25
+  c(serum_5 = s$C_pls_ven[idx_xu_5], us_30 = us_30, thalf_y = th_y)
+}
+
 # Uncertainty band across par_draws (keeping same chronic intake rate_xu)
-xu_draw_mat <- sapply(par_draws, function(pd) {
+xu_draw_all <- sapply(par_draws, function(pd) {
   s <- run_chronic_sim(pd, rate_ug_h = rate_xu, t_cess_h = t_load_xu_h, times_h = times_xu_h)
-  s$C_pls_ven[idx_xu_5]
+  extract_xu_metrics(s)
 })
-xu_serum$pred_lo <- apply(xu_draw_mat, 1, min)
-xu_serum$pred_hi <- apply(xu_draw_mat, 1, max)
+xu_serum_cri <- t(apply(xu_draw_all[1:5, , drop = FALSE], 1, cri_bounds))
+xu_serum$pred_lo <- xu_serum_cri[, 1]
+xu_serum$pred_hi <- xu_serum_cri[, 2]
 xu_serum$fold_err <- xu_serum$pred_med / xu_serum$median
 xu_serum$in_iqr   <- xu_serum$pred_med >= xu_serum$p25 & xu_serum$pred_med <= xu_serum$p75
 
@@ -198,18 +226,11 @@ gmfe_xu <- exp(mean(abs(log(xu_serum$fold_err))))
 cat(sprintf("Xu 2020 5-round serum GMFE = %.4f | In IQR: %d / %d rounds\n",
             gmfe_xu, sum(xu_serum$in_iqr), nrow(xu_serum)))
 
-# Urine/serum ratio at 30 days post-cessation (4-hour urine collection at 1.5 L/day)
-kvoid_L_h <- 1.5 / 24
-idx_u30_1 <- match(t_load_xu_h + 30 * 24, sim_xu_med$time)
-idx_u30_0 <- match(t_load_xu_h + 30 * 24 - 4, sim_xu_med$time)
-c_urn_30  <- (sim_xu_med$m_URN[idx_u30_1] - sim_xu_med$m_URN[idx_u30_0]) / (4 * kvoid_L_h)
-us_ratio_xu <- c_urn_30 / sim_xu_med$C_pls_ven[idx_u30_1]
-
-# Terminal half-life (0.5 to 5 years post-cessation)
-xu_term_d <- seq(180, 5 * 365, by = 30)
-idx_xu_term <- match(t_load_xu_h + xu_term_d * 24, sim_xu_med$time)
-slope_xu_d  <- unname(coef(lm(log(sim_xu_med$C_pls_ven[idx_xu_term]) ~ xu_term_d))[2])
-thalf_xu_y  <- (-log(2) / slope_xu_d) / 365.25
+med_xu_m <- extract_xu_metrics(sim_xu_med)
+us_ratio_xu <- unname(med_xu_m["us_30"])
+thalf_xu_y  <- unname(med_xu_m["thalf_y"])
+cri_xu_us   <- cri_bounds(xu_draw_all["us_30", ])
+cri_xu_th   <- cri_bounds(xu_draw_all["thalf_y", ])
 
 # ==============================================================================
 # SCENARIO B: Ronneby — Li et al. (2022) & Andersson et al. (2025)
@@ -237,17 +258,10 @@ expected_ron <- rate_ron * t_load_ron_h
 cat(sprintf("Scenario B scaled intake: %.6f ug/h (%.3f ug/day) | Mass balance rel err = %.3e\n",
             rate_ron, rate_ron * 24, abs(tot_end_ron - expected_ron) / expected_ron))
 
-# Li (2022) serum at 4.4 y & terminal t1/2 (0.5 to 4.4 y)
-t_44y_h <- t_load_ron_h + 4.4 * 365 * 24
-c_44y_pred <- sim_ron_med$C_pls_ven[match(t_44y_h, sim_ron_med$time)]
-
-ron_grid_y <- seq(0.5, 4.4, by = 0.05)
+ron_grid_y   <- seq(0.5, 4.4, by = 0.05)
 idx_ron_grid <- match(t_load_ron_h + ron_grid_y * 365 * 24, sim_ron_med$time)
-c_ron_grid   <- sim_ron_med$C_pls_ven[idx_ron_grid]
-slope_ron_y  <- unname(coef(lm(log(c_ron_grid) ~ ron_grid_y))[2])
-thalf_ron_y  <- -log(2) / slope_ron_y
+idx_44y      <- match(t_load_ron_h + 4.4 * 365 * 24, sim_ron_med$time)
 
-# Li (2022) urine/serum ratios at 21, 27, 53 months
 calc_us_at_month <- function(sim, m_val) {
   t1 <- t_load_ron_h + (m_val / 12) * 365 * 24
   t0 <- t1 - 4
@@ -256,22 +270,54 @@ calc_us_at_month <- function(sim, m_val) {
   c_u <- (sim$m_URN[i1] - sim$m_URN[i0]) / (4 * kvoid_L_h)
   c_u / sim$C_pls_ven[i1]
 }
-us_21m <- calc_us_at_month(sim_ron_med, 21)
-us_27m <- calc_us_at_month(sim_ron_med, 27)
-us_53m <- calc_us_at_month(sim_ron_med, 53)
 
-# Andersson (2025) clearances & excretion rates evaluated at C_pls_ven = 100 ng/mL (ug/L)
-# Find closest time point where C_pls_ven is near 100 ug/L (between 0.5 and 4.4 y)
-idx_100 <- idx_ron_grid[which.min(abs(c_ron_grid - 100.0))]
-t_100   <- sim_ron_med$time[idx_100]
-i_100_0 <- match(t_100 - 4, sim_ron_med$time)
-c_at_100 <- sim_ron_med$C_pls_ven[idx_100]
-urn_rate_ng_d <- ((sim_ron_med$m_URN[idx_100] - sim_ron_med$m_URN[i_100_0]) / 4) * 24 * 1000
-fec_rate_ng_d <- ((sim_ron_med$m_Feces[idx_100] - sim_ron_med$m_Feces[i_100_0]) / 4) * 24 * 1000
-cl_urn_mL_d   <- urn_rate_ng_d / c_at_100
-cl_fec_mL_d   <- fec_rate_ng_d / c_at_100
-fec_urn_100   <- fec_rate_ng_d / urn_rate_ng_d
-pct_fec_100   <- 100 * fec_rate_ng_d / (fec_rate_ng_d + urn_rate_ng_d)
+extract_ron_metrics <- function(sim) {
+  cg   <- sim$C_pls_ven[idx_ron_grid]
+  c44  <- sim$C_pls_ven[idx_44y]
+  slp  <- unname(coef(lm(log(cg) ~ ron_grid_y))[2])
+  th_y <- -log(2) / slp
+  u21  <- calc_us_at_month(sim, 21)
+  u27  <- calc_us_at_month(sim, 27)
+  u53  <- calc_us_at_month(sim, 53)
+
+  i100   <- idx_ron_grid[which.min(abs(cg - 100.0))]
+  t100   <- sim$time[i100]
+  i100_0 <- match(t100 - 4, sim$time)
+  c100   <- sim$C_pls_ven[i100]
+  urn_r  <- ((sim$m_URN[i100] - sim$m_URN[i100_0]) / 4) * 24 * 1000
+  fec_r  <- ((sim$m_Feces[i100] - sim$m_Feces[i100_0]) / 4) * 24 * 1000
+  c(
+    c_44y = c44, thalf_y = th_y, us_21m = u21, us_27m = u27, us_53m = u53,
+    urn_rate = urn_r, cl_urn = urn_r / c100,
+    fec_rate = fec_r, cl_fec = fec_r / c100,
+    fec_urn = fec_r / urn_r, pct_fec = 100 * fec_r / (fec_r + urn_r),
+    c_at_100 = c100
+  )
+}
+
+med_ron_m   <- extract_ron_metrics(sim_ron_med)
+c_ron_grid  <- sim_ron_med$C_pls_ven[idx_ron_grid]
+c_44y_pred  <- unname(med_ron_m["c_44y"])
+thalf_ron_y <- unname(med_ron_m["thalf_y"])
+us_21m      <- unname(med_ron_m["us_21m"])
+us_27m      <- unname(med_ron_m["us_27m"])
+us_53m      <- unname(med_ron_m["us_53m"])
+urn_rate_ng_d <- unname(med_ron_m["urn_rate"])
+cl_urn_mL_d   <- unname(med_ron_m["cl_urn"])
+fec_rate_ng_d <- unname(med_ron_m["fec_rate"])
+cl_fec_mL_d   <- unname(med_ron_m["cl_fec"])
+fec_urn_100   <- unname(med_ron_m["fec_urn"])
+pct_fec_100   <- unname(med_ron_m["pct_fec"])
+c_at_100      <- unname(med_ron_m["c_at_100"])
+
+# Posterior draws for Ronneby (metrics + Panel B ribbon)
+ron_draw_list <- lapply(par_draws, function(pd) {
+  s <- run_chronic_sim(pd, rate_ug_h = rate_ron, t_cess_h = t_load_ron_h, times_h = times_ron_h)
+  list(grid = s$C_pls_ven[idx_ron_grid], metrics = extract_ron_metrics(s))
+})
+ron_draw_mat <- sapply(ron_draw_list, `[[`, "grid")
+ron_met_mat  <- sapply(ron_draw_list, `[[`, "metrics")
+ron_cri_mat  <- t(apply(ron_met_mat, 1, cri_bounds))
 
 # ---- 4. Build external_evaluation_summary.csv --------------------------------
 summary_rows <- bind_rows(
@@ -318,8 +364,18 @@ summary_rows <- bind_rows(
                    urn_rate_ng_d, cl_urn_mL_d,
                    fec_rate_ng_d, cl_fec_mL_d,
                    fec_urn_100, pct_fec_100, vd_adult_mL_kg),
-    pred_lo    = NA_real_,
-    pred_hi    = NA_real_,
+    pred_lo    = c(cri_xu_us[1], cri_xu_th[1], cri_xu_th[1],
+                   ron_cri_mat["c_44y", 1], ron_cri_mat["thalf_y", 1],
+                   ron_cri_mat["us_21m", 1], ron_cri_mat["us_27m", 1], ron_cri_mat["us_53m", 1],
+                   ron_cri_mat["urn_rate", 1], ron_cri_mat["cl_urn", 1],
+                   ron_cri_mat["fec_rate", 1], ron_cri_mat["cl_fec", 1],
+                   ron_cri_mat["fec_urn", 1], ron_cri_mat["pct_fec", 1], NA_real_),
+    pred_hi    = c(cri_xu_us[2], cri_xu_th[2], cri_xu_th[2],
+                   ron_cri_mat["c_44y", 2], ron_cri_mat["thalf_y", 2],
+                   ron_cri_mat["us_21m", 2], ron_cri_mat["us_27m", 2], ron_cri_mat["us_53m", 2],
+                   ron_cri_mat["urn_rate", 2], ron_cri_mat["cl_urn", 2],
+                   ron_cri_mat["fec_rate", 2], ron_cri_mat["cl_fec", 2],
+                   ron_cri_mat["fec_urn", 2], ron_cri_mat["pct_fec", 2], NA_real_),
     units      = c("unitless", "years", "years",
                    "ng/mL", "years",
                    "unitless", "unitless", "unitless",
@@ -358,16 +414,13 @@ pA <- ggplot(pA_df, aes(x = time_days)) +
   labs(title = "A. Xu et al. (2020) Arvidsjaur Serum", x = "Days post-cessation", y = "Serum L-PFOS (ng/mL)", colour = NULL, fill = NULL) +
   theme_bw(base_size = 10) + theme(legend.position = "bottom")
 
-# Panel B: Ronneby 0.5-4.4 y decline
-ron_draw_mat <- sapply(par_draws, function(pd) {
-  s <- run_chronic_sim(pd, rate_ug_h = rate_ron, t_cess_h = t_load_ron_h, times_h = times_ron_h)
-  s$C_pls_ven[idx_ron_grid]
-})
+# Panel B: Ronneby 0.5-4.4 y decline (using 200-draw 95% CrI)
+ron_grid_cri <- t(apply(ron_draw_mat, 1, cri_bounds))
 pB_df <- tibble(
   time_y   = ron_grid_y,
   pred_med = c_ron_grid,
-  pred_lo  = apply(ron_draw_mat, 1, min),
-  pred_hi  = apply(ron_draw_mat, 1, max)
+  pred_lo  = ron_grid_cri[, 1],
+  pred_hi  = ron_grid_cri[, 2]
 )
 li_pts <- tibble(time_y = c(0.5, 4.4), obs_gm = c(150, 63))
 pB <- ggplot(pB_df, aes(x = time_y)) +
