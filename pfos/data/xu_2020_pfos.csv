@@ -1,0 +1,10 @@
+study,table_ref,matrix,round,sampling_month_label,time_months,time_days,n,min,p25,median,p75,max,unit,lod,notes
+Xu et al. (2020),Table S8,serum,1,September 2018,0,0,17,5.5,7.7,11,15,28,ng/mL,0.2,Longitudinal n=17 subcohort (~2 weeks post-cessation; n=26 total baseline median 9.5 ng/mL)
+Xu et al. (2020),Table S8,serum,2,October 2018,1,30,17,4.1,7.6,10,16,24,ng/mL,0.2,Longitudinal n=17 subcohort
+Xu et al. (2020),Table S8,serum,3,November 2018,2,60,17,4.7,7.3,11,16,23,ng/mL,0.2,Longitudinal n=17 subcohort
+Xu et al. (2020),Table S8,serum,4,December 2018,3,90,16,4.4,7.4,9.8,14,24,ng/mL,0.2,Longitudinal n=17 subcohort (1 missing)
+Xu et al. (2020),Table S8,serum,5,January 2019,4,120,16,4.5,9.1,10,16,23,ng/mL,0.2,Longitudinal n=17 subcohort (1 missing)
+Xu et al. (2020),Table S7,urine,2,October 2018,1,30,17,<LOD,<LOD,<LOD,0.01,0.08,ng/mL,0.01,Specific-gravity-adjusted first morning urine (n=17 subcohort)
+Xu et al. (2020),Table S7,urine,3,November 2018,2,60,16,<LOD,<LOD,0.01,0.02,0.03,ng/mL,0.01,Specific-gravity-adjusted first morning urine (n=17 subcohort)
+Xu et al. (2020),Table S7,urine,4,December 2018,3,90,14,<LOD,<LOD,<LOD,0.02,0.05,ng/mL,0.01,Specific-gravity-adjusted first morning urine (n=17 subcohort)
+Xu et al. (2020),Table S7,urine,5,January 2019,4,120,12,<LOD,<LOD,<LOD,0.01,0.04,ng/mL,0.01,Specific-gravity-adjusted first morning urine (n=17 subcohort)
